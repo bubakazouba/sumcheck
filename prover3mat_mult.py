@@ -95,7 +95,7 @@ class Prover3MatMult(Prover1MatMult):
         assert r1 == []
         self.r1 = r1
         self.r2 = r2
-        self.w_c = build_w(r2)
+        self.w_c = build_w(self.F, r2)
         # evaluate MLE C(r,c) but by summing up A,B since we can reuse these results when constructing the polynomials
         for i in range(self.m):
             self.L_B.append(dot_product(self.w_c, self.B[i]))

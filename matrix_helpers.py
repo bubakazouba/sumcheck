@@ -1,4 +1,4 @@
-from field_element import FieldElement
+from field_element import Field, FieldElement
 type Matrix = list[list[FieldElement]]
 
 def dot_product(
@@ -47,7 +47,7 @@ def get_jth_column[T](j: int, M: list[list[T]]) -> list[T]:
     return [row[j] for row in M]
 
 # the goal is to build w=[(1-r1)(1-r2), (1-r1)r2, r1(1-r2),r1r2]
-def build_w(r: list[FieldElement]) -> list[FieldElement]:
+def build_w(F: Field, r: list[FieldElement]) -> list[FieldElement]:
     def expand_w(
         w: list[FieldElement], remainder_r: list[FieldElement]
     ) -> list[FieldElement]:
@@ -59,7 +59,5 @@ def build_w(r: list[FieldElement]) -> list[FieldElement]:
             new_w.append(w[i] - wir0)
             new_w.append(wir0)
         return expand_w(new_w, remainder_r[1:])
-    if not r:
-        return []
-    else:
-        return expand_w([FieldElement(r[0].F, 1)], r)
+    # an empty r gives [1]: a single row (or column) with weight 1
+    return expand_w([FieldElement(F, 1)], r)

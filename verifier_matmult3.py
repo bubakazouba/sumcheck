@@ -43,7 +43,7 @@ class Verifier(CountedRole):
         # n = 1, so r1 is empty and MLE(C)(r2) = <w_c, C[0]>.
         # w_c is built once here and reused for MLE(B)(s, r2) at the end.
         # Cost: build_w is p-2 mults, p-1 adds; the dot product is p mults, p-1 adds
-        w_c: list[FieldElement] = build_w(r2)
+        w_c: list[FieldElement] = build_w(self.F, r2)
         print(
             "------------------ self.n=", self.n, "self.m=", self.m, "self.p=", self.p
         )
@@ -98,7 +98,7 @@ class Verifier(CountedRole):
         for si in s_values:
             A_r1_s += A_r1_s + si
 
-        # w_c = build_w(r2) was already built when checking MLE(C), so it is free here
+        # w_c = build_w(self.F, r2) was already built when checking MLE(C), so it is free here
         L_B = [dot_product(w_c, row) for row in self.B]
         B_s_r2 = MultilinearPolynomial(self.F, L_B).evaluate(s_values)
         # The cost is u^(d)+v^(d)+w^(d) mults and 2w^(d)+1 additions

@@ -56,8 +56,8 @@ class Prover1MatMult(CountedRole):
     def compute_sum(self, r1: list[FieldElement], r2: list[FieldElement]):
         self.r1 = r1
         self.r2 = r2
-        self.w_r1 = build_w(r1)
-        self.w_r2 = build_w(r2)
+        self.w_r1 = build_w(self.F, r1)
+        self.w_r2 = build_w(self.F, r2)
         # evaluate MLE C(r1,r2) but by summing up A,B since we can reuse these results when constructing the polynomials
         for i in range(self.m):
             self.L_A.append(dot_product(self.w_r1, get_jth_column(i, self.A)))
