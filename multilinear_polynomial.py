@@ -78,12 +78,24 @@ class MultilinearPolynomial:
             + ", n="
             + str(self.n)
         )
-        # we will fold the hypercube along each dimension
+
         values: list[FieldElement] = self.values.copy()
+        zero = FieldElement(self.F, 0)
+        one = FieldElement(self.F, 1)
+
         for i in range(self.n):
             new_values: list[FieldElement] = []
-            half = len(values) // 2  # the table halves every round
+            half = len(values) // 2
+            one_minus_x = one - x[i]
+
             for j in range(half):
-                new_values.append(values[j] + x[i] * (values[j + half] - values[j]))
+                if values[j + half] == zero:
+                    new_values.append(one_minus_x * values[j])
+                else:
+                    new_values.append(
+                        values[j] + x[i] * (values[j + half] - values[j])
+                    )
+
             values = new_values
+
         return values[0]

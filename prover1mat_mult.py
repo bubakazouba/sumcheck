@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from counted_role import CountedRole, uncounted
 from field_element import Field, FieldElement
-from matrix_helpers import Matrix, dot_product, get_jth_column
+from matrix_helpers import Matrix, dot_product, get_jth_column, build_w
 from univariate_polynomial import UnivariatePolynomial
 
 
@@ -31,22 +31,6 @@ class Prover1MatMult(CountedRole):
         # C is a nxp matrix
         return self.C
 
-    # the goal is to build w=[(1-r1)(1-r2), (1-r1)r2, r1(1-r2),r1r2]
-    def _build_w(self, r: list[FieldElement]):
-        def expand_w(
-            w: list[FieldElement], remainder_r: list[FieldElement]
-        ) -> list[FieldElement]:
-            if not remainder_r:
-                return w
-            new_w: list[FieldElement] = []
-            for i in range(len(w)):
-                wir0 = w[i] * remainder_r[0]
-                new_w.append(w[i] - wir0)
-                new_w.append(wir0)
-            return expand_w(new_w, remainder_r[1:])
-
-        return expand_w([FieldElement(self.F, 1)], r)
-
     def _sum_first_and_second_half(self, first_plus_second_half: FieldElement | None):
         N = len(self.L_A)
         first = dot_product(self.L_A[: N // 2], self.L_B[: N // 2])
@@ -72,8 +56,8 @@ class Prover1MatMult(CountedRole):
     def compute_sum(self, r1: list[FieldElement], r2: list[FieldElement]):
         self.r1 = r1
         self.r2 = r2
-        self.w_r1 = self._build_w(r1)
-        self.w_r2 = self._build_w(r2)
+        self.w_r1 = build_w(r1)
+        self.w_r2 = build_w(r2)
         # evaluate MLE C(r1,r2) but by summing up A,B since we can reuse these results when constructing the polynomials
         for i in range(self.m):
             self.L_A.append(dot_product(self.w_r1, get_jth_column(i, self.A)))

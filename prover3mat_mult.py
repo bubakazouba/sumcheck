@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from prover1mat_mult import Prover1MatMult
 from field_element import Field, FieldElement
-from matrix_helpers import Matrix, dot_product
+from matrix_helpers import Matrix, dot_product, build_w
 from univariate_polynomial import UnivariatePolynomial
 from collections.abc import Callable
 
@@ -22,7 +22,7 @@ class LazyList:
 def lazy_dot_product(l1: LazyList, l2: list[FieldElement]) -> FieldElement:
     s = FieldElement(l2[0].F, 0)
     for i in range(len(l2)):
-        if l2[i] != 0:
+        if l2[i] != FieldElement(l2[i].F, 0):
             s += l1[i] * l2[i]
     return s
 
@@ -60,23 +60,11 @@ class Prover3MatMult(Prover1MatMult):
             # first = dot_product(self.L_A[: N // 2], self.L_B[: N // 2])
             # second = dot_product(self.L_A[N // 2 :], self.L_B[N // 2 :])
         else:
-            def _decide_first_or_second() -> int:
-                num_zeros_in_first_half = (self.L_B[:N//2]).count(FieldElement(self.F, 0))
-                num_zeros_in_second_half = (self.L_B[N//2:]).count(FieldElement(self.F, 0))
-                return 1 if num_zeros_in_first_half > num_zeros_in_second_half else 2
-            first_or_second = _decide_first_or_second()
-            if first_or_second == 1:
-                first = lazy_dot_product(
-                    LazyList(lambda j: self._get_L_A(self.d, j), N // 2),
-                    self.L_B[: N // 2],
-                )
-                second = first_plus_second_half - first
-            else:  # first_or_second == 2
-                second = lazy_dot_product(
-                    LazyList(lambda j: self._get_L_A(self.d, j + N // 2), N // 2),
-                    self.L_B[N // 2 :],
-                )
-                first = first_plus_second_half - second
+            first = lazy_dot_product(
+                LazyList(lambda j: self._get_L_A(self.d, j), N // 2),
+                self.L_B[: N // 2],
+            )
+            second = first_plus_second_half - first
         # A[N/2:] - A[:N/2] . B[N/2:] - B[:N/2]
         # self.D_B: list[FieldElement] = self._subtract(self.L_B[: N // 2], self.L_B[N // 2 :])
         # subtraction = sum_list(self.D_B) * FieldElement(self.F, N//2)
@@ -89,7 +77,7 @@ class Prover3MatMult(Prover1MatMult):
         negative_sum = FieldElement(self.F, 0)
         self.D_B: list[FieldElement] = []
         for i in range(N//2):
-            if self.L_B[i+N//2] == 0:
+            if self.L_B[i+N//2] == FieldElement(self.F, 0):
                 self.D_B.append(FieldElement(self.F, 0)) # We are putting a dummy value here that wont be accessed
                 # The cost of computing -L_B[i] is one addition which we are saving here
                 negative_sum += self.L_B[i]
@@ -107,7 +95,7 @@ class Prover3MatMult(Prover1MatMult):
         assert r1 == []
         self.r1 = r1
         self.r2 = r2
-        self.w_c = self._build_w(r2)
+        self.w_c = build_w(r2)
         # evaluate MLE C(r,c) but by summing up A,B since we can reuse these results when constructing the polynomials
         for i in range(self.m):
             self.L_B.append(dot_product(self.w_c, self.B[i]))

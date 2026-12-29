@@ -1,6 +1,6 @@
 from __future__ import annotations
 from field_element import Field, FieldElement
-from matrix_helpers import Matrix, get_jth_column, specialized_dot_product
+from matrix_helpers import Matrix, get_jth_column, specialized_dot_product, build_w
 from univariate_polynomial import UnivariatePolynomial
 from prover1mat_mult import Prover1MatMult
 
@@ -39,8 +39,8 @@ class Prover2MatMult(Prover1MatMult):
     def compute_sum(self, r1: list[FieldElement], r2: list[FieldElement]):
         self.r1 = r1
         self.r2 = r2
-        self.w_r1 = self._build_w(r1)
-        self.w_r2 = self._build_w(r2)
+        self.w_r1 = build_w(r1)
+        self.w_r2 = build_w(r2)
         precomputed_w_r1_table = self.build_doubling_table(self.w_r1)
         precomputed_w_r2_table = self.build_doubling_table(self.w_r2)
         # evaluate MLE C(r,c) but by summing up A,B since we can reuse these results when constructing the polynomials

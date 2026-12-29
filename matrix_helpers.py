@@ -45,3 +45,21 @@ def specialized_dot_product(table: list[list[FieldElement]], constrainted_vector
 
 def get_jth_column[T](j: int, M: list[list[T]]) -> list[T]:
     return [row[j] for row in M]
+
+# the goal is to build w=[(1-r1)(1-r2), (1-r1)r2, r1(1-r2),r1r2]
+def build_w(r: list[FieldElement]) -> list[FieldElement]:
+    def expand_w(
+        w: list[FieldElement], remainder_r: list[FieldElement]
+    ) -> list[FieldElement]:
+        if not remainder_r:
+            return w
+        new_w: list[FieldElement] = []
+        for i in range(len(w)):
+            wir0 = w[i] * remainder_r[0]
+            new_w.append(w[i] - wir0)
+            new_w.append(wir0)
+        return expand_w(new_w, remainder_r[1:])
+    if not r:
+        return []
+    else:
+        return expand_w([FieldElement(r[0].F, 1)], r)

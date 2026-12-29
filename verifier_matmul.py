@@ -38,14 +38,15 @@ class Verifier(CountedRole):
         self.F = F
         self.A = A
         self.B = B
-        self.m = len(A)
-        self.n = len(A[0])
+        # A is nxm, B is mxp, C is nxp
+        self.n = len(A)
+        self.m = len(A[0])
         self.p = len(B[0])
-        assert int(math.log2(self.m)) == math.log2(self.m)
-        assert int(math.log2(self.p)) == math.log2(self.p)
         assert int(math.log2(self.n)) == math.log2(self.n)
+        assert int(math.log2(self.p)) == math.log2(self.p)
+        assert int(math.log2(self.m)) == math.log2(self.m)
         assert len(A[0]) == len(B), (
-            "Matrices A and B must have the same number of columns"
+            "Inner dimensions of A and B must match"
         )
         # the prover created by the most recent run, kept so its counts can be read
         self.prover: MatMultProver | None = None
@@ -57,7 +58,7 @@ class Verifier(CountedRole):
         prover = prover_class(self.F, self.A, self.B)
         C: Matrix = prover.compute_C()
         r1, r2 = (
-            [FieldElement.random(self.F) for _ in range(int(math.log2(self.m)))],
+            [FieldElement.random(self.F) for _ in range(int(math.log2(self.n)))],
             [FieldElement.random(self.F) for _ in range(int(math.log2(self.p)))],
         )
         # Compute MLE(C)(r,c) and compare to the prover's claimed sum
@@ -86,7 +87,7 @@ class Verifier(CountedRole):
         # now we will write a loop to repeat this process for the remaining rounds of the sum check protocol
         s_values: list[FieldElement] = []
         previous_g: UnivariatePolynomial = g1
-        for _ in range(1, int(math.log2(self.n))):
+        for _ in range(1, int(math.log2(self.m))):
             sj = FieldElement(self.F, int(self.F.Random()))
             s_values.append(sj)
             gj = prover.compute_univariate_polynomial_next(sj)
