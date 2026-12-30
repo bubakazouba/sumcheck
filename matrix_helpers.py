@@ -24,33 +24,48 @@ def sum_list(l: list[FieldElement]) -> FieldElement:
         x+= l[i]
     return x
 
-def specialized_dot_product(doubling_table: list[list[FieldElement]], constrained_vector: list[FieldElement], num_bits: int) -> FieldElement:
-    """Computes dot product of w and v (constrained_vector).
+def num_chunks(k: int, num_bits: int) -> int:
+    """How many k-bit chunks a num_bits-bit number splits into: ceil(num_bits / k)."""
+    return -(-num_bits // k)
 
-    doubling_table[i] is the doubling table of w[i], [w[i], 2w[i], 4w[i], ..., 2^num_bits w[i]],
-    as built by build_doubling_table. Every entry of constrained_vector must be an integer
-    in {0, ..., 2^num_bits - 1}. Returns sum_i (w[i] * v[i]).
+def chunks_of(x: int, k: int, num_bits: int) -> list[int]:
+    """x split into k-bit chunks, lowest chunk first. For example chunks_of(13, 2, 4) is [1, 3]."""
+    return [(x >> (k * pos)) & ((1 << k) - 1) for pos in range(num_chunks(k, num_bits))]
+
+def build_window_table(w: FieldElement, k: int, num_bits: int) -> list[list[FieldElement]]:
+    """table[pos][d - 1] = d * 2^(k*pos) * w for every chunk position pos and chunk value d >= 1.
+
+    Each entry is the previous entry plus the position's base 2^(k*pos) * w, and the next
+    base is the last entry plus the base. Cost: 0 mults and
+    sum over positions of (2^width - 2), plus (number of positions - 1), additions.
+    With k = 1 this is the doubling table [w, 2w, 4w, ..., 2^(num_bits-1) w].
     """
-    F = constrained_vector[0].F
-    def _mult(doublings: list[FieldElement], f: FieldElement) -> FieldElement:
-        """Add set bits or subtract missing bits from (2^num_bits - 1) * w."""
-        s: FieldElement = FieldElement(F, 0)
-        b = bits_of(int(f), num_bits)
-        h = b.count("1")
-        if h - 1 > 1 + num_bits - h:
-            s = doublings[num_bits] - doublings[0]
-            for i in range(num_bits):
-                if b[num_bits - 1 - i] == "0":
-                    s -= doublings[i]
-            return s
-        for i in range(num_bits):
-            if b[num_bits - 1 - i] == "1":
-                s+=doublings[i]
-        return s
+    table: list[list[FieldElement]] = []
+    base = w
+    positions = num_chunks(k, num_bits)
+    for pos in range(positions):
+        width = min(k, num_bits - k * pos)
+        row = [base]
+        for _ in range(2, 1 << width):
+            row.append(row[-1] + base)
+        table.append(row)
+        if pos < positions - 1:
+            base = row[-1] + base
+    return table
 
-    s: FieldElement = _mult(doubling_table[0], constrained_vector[0])
-    for i in range(1, len(constrained_vector)):
-         s += _mult(doubling_table[i], constrained_vector[i])
+def specialized_dot_product(tables: list[list[list[FieldElement]]], constrained_vector: list[FieldElement], k: int, num_bits: int) -> FieldElement:
+    """Computes the dot product of w and v (constrained_vector) using only additions.
+
+    tables[i] is build_window_table(w[i], k, num_bits). Every entry of v must be an integer
+    in {0, ..., 2^num_bits - 1}. v[i] * w[i] is the sum of one table entry per nonzero
+    k-bit chunk of v[i], so this costs 0 mults and
+    (number of nonzero chunks over all entries of v) - 1 additions (0 if v is all zero).
+    """
+    s: FieldElement = FieldElement(constrained_vector[0].F, 0)
+    for table, x in zip(tables, constrained_vector):
+        for pos, d in enumerate(chunks_of(int(x), k, num_bits)):
+            if d != 0:
+                s += table[pos][d - 1]
     return s
 
 def get_jth_column[T](j: int, M: list[list[T]]) -> list[T]:
