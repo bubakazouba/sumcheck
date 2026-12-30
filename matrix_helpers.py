@@ -24,23 +24,33 @@ def sum_list(l: list[FieldElement]) -> FieldElement:
         x+= l[i]
     return x
 
-def specialized_dot_product(table: list[list[FieldElement]], constrainted_vector: list[FieldElement], num_bits: int) -> FieldElement:
-    F = table[0][0].F
-    def _mult(exponents: list[FieldElement], f: FieldElement) -> FieldElement:
+def specialized_dot_product(doubling_table: list[list[FieldElement]], constrained_vector: list[FieldElement], num_bits: int) -> FieldElement:
+    """Computes dot product of w and v (constrained_vector).
+
+    doubling_table[i] is the doubling table of w[i], [w[i], 2w[i], 4w[i], ..., 2^num_bits w[i]],
+    as built by build_doubling_table. Every entry of constrained_vector must be an integer
+    in {0, ..., 2^num_bits - 1}. Returns sum_i (w[i] * v[i]).
+    """
+    F = constrained_vector[0].F
+    def _mult(doublings: list[FieldElement], f: FieldElement) -> FieldElement:
+        """Add set bits or subtract missing bits from (2^num_bits - 1) * w."""
         s: FieldElement = FieldElement(F, 0)
         b = bits_of(int(f), num_bits)
+        h = b.count("1")
+        if h - 1 > 1 + num_bits - h:
+            s = doublings[num_bits] - doublings[0]
+            for i in range(num_bits):
+                if b[num_bits - 1 - i] == "0":
+                    s -= doublings[i]
+            return s
         for i in range(num_bits):
             if b[num_bits - 1 - i] == "1":
-                if s == FieldElement(F, 0):
-                    s=exponents[i]
-                else:
-                    s+=exponents[i]
+                s+=doublings[i]
         return s
 
-              
-    s: FieldElement = _mult(table[0], constrainted_vector[0])
-    for i in range(1, len(constrainted_vector)):
-         s += _mult(table[i], constrainted_vector[i])
+    s: FieldElement = _mult(doubling_table[0], constrained_vector[0])
+    for i in range(1, len(constrained_vector)):
+         s += _mult(doubling_table[i], constrained_vector[i])
     return s
 
 def get_jth_column[T](j: int, M: list[list[T]]) -> list[T]:

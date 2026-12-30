@@ -26,11 +26,11 @@ class Prover2MatMult(Prover1MatMult):
         # TODO: assert that A,B have lengths,width that are some power of 2
 
     def build_doubling_table(self, v: list[FieldElement]):
-        # compute a row for each element of v. row[i]=[v[i],2v[i],..,512v[i]]
+        # compute a row for each element of v. row[i]=[v[i],2v[i],..,2^num_bits v[i]]
         table: list[list[FieldElement]] = []
         for i in range(len(v)):
             table.append([v[i]])
-            for _ in range(self.num_bits-1):
+            for _ in range(self.num_bits):
                 table[-1].append(table[-1][-1]+table[-1][-1])
         return table
 
